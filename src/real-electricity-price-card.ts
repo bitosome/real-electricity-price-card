@@ -593,7 +593,7 @@ class RealElectricityPriceCard extends LitElement {
       align-items: flex-start;
       justify-content: space-between;
       gap: 16px;
-      margin-bottom: var(--large-gap);
+      margin-bottom: var(--tile-gap);
     }
 
     .price-title {
@@ -626,7 +626,7 @@ class RealElectricityPriceCard extends LitElement {
 
     .price-stats {
       --family-telemetry-columns: 4;
-      margin-bottom: var(--large-gap);
+      margin-bottom: var(--tile-gap);
       border-radius: var(--tile-border-radius);
       background: var(--family-tile);
     }

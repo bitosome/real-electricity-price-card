@@ -2,6 +2,9 @@ import assert from 'node:assert/strict';
 import { Window } from 'happy-dom';
 const win=new Window({url:'http://localhost'});
 for(const key of ['window','document','Document','HTMLElement','customElements','CSSStyleSheet','Event','KeyboardEvent','PointerEvent','CustomEvent','Node','getComputedStyle']) Object.defineProperty(globalThis,key,{value:win[key],configurable:true});
+// How many time labels fit depends on the date ("30 Dec" is wider than "3 Nov"), so the clock starts on 3 November.
+const RealDate=Date,shift=RealDate.UTC(2026,10,3,10)-RealDate.now();
+globalThis.Date=class extends RealDate{constructor(...args){if(args.length)super(...args);else super(RealDate.now()+shift);}static now(){return RealDate.now()+shift;}};
 await import('../dist/real-electricity-price-card.js');
 const card=document.createElement('real-electricity-price-card');
 const start=new Date();start.setUTCHours(0,0,0,0);

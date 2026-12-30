@@ -1,5 +1,10 @@
 # Changelog
 
+## Unreleased
+
+- Space Hub look: the prices and the chart sit on the family tile face with 16px corners and an 8px gap. The chart test no longer depends on today's date.
+- Needs `@bitosome/ha-card-ui` 1.14.0.
+
 ## 0.3.0 — 2026-11-03
 
 - The price chart is the shared time-series chart from `@bitosome/ha-card-ui` 1.7.0, the same one the weather forecast and printer power charts use. The card keeps its entities, 48-hour midnight window, price colours, cheap threshold, stats, notices and native details dialog.
