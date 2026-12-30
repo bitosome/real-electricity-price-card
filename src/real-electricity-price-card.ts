@@ -21,7 +21,7 @@ import {
   type ChartPoint,
 } from '@bitosome/ha-card-ui';
 
-const CARD_VERSION = '0.3.0';
+const CARD_VERSION = '0.4.0';
 const DEFAULT_YESTERDAY_ENTITY = 'sensor.real_electricity_price_hourly_prices_yesterday';
 const DEFAULT_TODAY_ENTITY = 'sensor.real_electricity_price_hourly_prices_today';
 const DEFAULT_TOMORROW_ENTITY = 'sensor.real_electricity_price_hourly_prices_tomorrow';

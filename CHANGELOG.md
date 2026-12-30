@@ -1,9 +1,9 @@
 # Changelog
 
-## Unreleased
+## 0.4.0 — 2026-12-30
 
 - Space Hub look: the prices and the chart sit on the family tile face with 16px corners and an 8px gap. The chart test no longer depends on today's date.
-- Needs `@bitosome/ha-card-ui` 1.14.0.
+- Uses `@bitosome/ha-card-ui` 1.14.0.
 
 ## 0.3.0 — 2026-11-03
 
