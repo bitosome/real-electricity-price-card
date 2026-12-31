@@ -57,6 +57,12 @@ assert.equal(now.querySelector('.family-device-state').textContent.trim(),'Unava
 assert.match(prices()[1].querySelector('.family-device-value').textContent,/^-0\.0500/);assert.equal(prices()[1].querySelector('.family-device-value small').textContent,'€/kWh','available stats keep a separate unit');
 card.hass={...card.hass,states:{...card.hass.states,'sensor.real_electricity_price_current_price':{state:'0.1345',attributes:{}}}};await card.updateComplete;
 assert.equal(prices()[0].querySelector('ha-icon').icon,'mdi:clock-outline');assert.match(prices()[0].textContent,/0\.1345/);
+// On a narrow phone the unit does not fit beside the value: it leaves the tiles for the eye only, by the
+// width of the card (a tile is a container of its own), and the chart under them names it.
+const own=card.constructor.styles.at(-1).cssText;
+assert.match(own,/\.price-card\s*\{\s*container:\s*price-card \/ inline-size/);
+assert.match(own,/@container price-card \(max-width:\s*367px\)\s*\{\s*\.price-stats small\s*\{[^}]*clip-path/);
+assert.match(own,/\.family-notice-message\s*\{\s*overflow-wrap:\s*anywhere/,'a long entity id wraps inside its notice');
 // Without a title and with show_stats: false the card is the chart alone.
 card.setConfig({type:'custom:real-electricity-price-card',show_stats:false});await card.updateComplete;
 assert.deepEqual([...card.shadowRoot.querySelector('.price-content').children].map(child=>child.classList[0]),['family-chart-frame'],'chart only');
@@ -150,7 +156,13 @@ assert.doesNotMatch(styles,/Roboto/,'card follows the family font');assert.doesN
 card.hass={...card.hass,states:{'sensor.real_electricity_price_hourly_prices_today':{state:'0',attributes:{hourly_prices:[]}}}};await card.updateComplete;
 let state=card.shadowRoot.querySelector('.family-notice');
 assert.equal(state?.dataset.tone,'neutral','existing entities without prices are unavailable, not an error');assert.equal(state.getAttribute('role'),'status');assert.match(state.textContent,/Unavailable/);
+// The title stays while prices are missing. (Booleans: printing a happy-dom node in a failed assertion takes all memory.)
+const has=selector=>!!card.shadowRoot.querySelector(selector);
+assert.equal(card.shadowRoot.querySelector('.family-title').textContent,'Electricity');
+assert.ok(has('.price-details'),'the entity that has no prices can be opened');
 card.hass={...card.hass,states:{}};await card.updateComplete;
 state=card.shadowRoot.querySelector('.family-notice');
 assert.equal(state?.dataset.tone,'error');assert.equal(state.getAttribute('role'),'alert');assert.match(state.textContent,/sensor\.real_electricity_price_hourly_prices_tomorrow/);
+assert.ok(has('.family-header'));assert.equal(has('.price-details'),false,'without an entity there is nothing to open');
+card.setConfig({type:'custom:real-electricity-price-card'});await card.updateComplete;assert.equal(has('.family-header'),false,'no name, no header');
 card.remove();await win.happyDOM.abort();console.log('Chart keyboard navigation, gaps, negative prices, missing telemetry, label density, chart height, colour options and unavailable states passed');

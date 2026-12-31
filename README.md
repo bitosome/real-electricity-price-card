@@ -15,7 +15,7 @@ The card renders a fixed 48-hour electricity price chart from the integration's 
 - Interactive selector for hour-by-hour price inspection, with hover or click/tap modes.
 - Live current-time marker uses the exact current minute while selection snaps by hourly price interval.
 - Optional header with a title and a details button. Leave `name` empty or omit it to hide the header.
-- Now, low, average and high price as four tiles with icons, in the same grid as the other cards. `show_stats: false` hides them.
+- Now, low, average and high price as four tiles with icons, in the same grid as the other cards. On a card narrower than 370 px the tiles leave the unit to the chart under them. `show_stats: false` hides them.
 - Card-owned colors for past, current, future, and cheap hours.
 - Cheap-hour colors can use `number.real_electricity_price_acceptable_price` or a fixed threshold.
 - Configurable graph height, horizontal grid lines, units, decimals, y-axis bounds, and colors.

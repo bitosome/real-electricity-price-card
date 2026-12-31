@@ -440,9 +440,8 @@ class RealElectricityPriceCard extends LitElement {
     const domain = fixedChartDomain(this.hass);
     const priceData = hourlyPriceData(this.hass, config, domain);
 
-    if (!priceData.points.length) return this._renderUnavailable(priceData.missingEntityIds);
+    if (!priceData.points.length) return this._renderUnavailable(config, priceData);
 
-    const title = typeof config.name === 'string' ? config.name.trim() : '';
     const pricePoints = priceData.points;
     const minPoint = pricePoints.reduce((best, point) => point.value < best.value ? point : best, pricePoints[0]);
     const maxPoint = pricePoints.reduce((best, point) => point.value > best.value ? point : best, pricePoints[0]);
@@ -453,19 +452,26 @@ class RealElectricityPriceCard extends LitElement {
     return html`
       <ha-card class="price-card" style=${this._cardStyle(config)}>
         <div class="price-content">
-          ${title ? html`
-            <header class="family-header">
-              <div class="family-brand"><ha-icon .icon=${'mdi:lightning-bolt'} aria-hidden="true"></ha-icon></div>
-              <div class="family-identity"><h2 class="family-title">${title}</h2></div>
-              <button type="button" class="family-icon-button price-details" aria-haspopup="dialog" aria-label=${`${title}: details`} title="Details" @click=${() => this._openMoreInfo(moreInfoEntityId)}>${uiIcon('details')}</button>
-            </header>
-          ` : nothing}
+          ${this._renderHeader(config, moreInfoEntityId)}
 
           ${config.show_stats === false ? nothing : this._renderStats(config, pricePoints, minPoint, maxPoint, current)}
 
           ${chart}
         </div>
       </ha-card>
+    `;
+  }
+
+  /** Only with a `name`. Without an entity to open there is no details button. */
+  private _renderHeader(config: RealElectricityPriceCardConfig, moreInfoEntityId?: string): TemplateResult | typeof nothing {
+    const title = typeof config.name === 'string' ? config.name.trim() : '';
+    if (!title) return nothing;
+    return html`
+      <header class="family-header">
+        <div class="family-brand"><ha-icon .icon=${'mdi:lightning-bolt'} aria-hidden="true"></ha-icon></div>
+        <div class="family-identity"><h2 class="family-title">${title}</h2></div>
+        ${moreInfoEntityId ? html`<button type="button" class="family-icon-button price-details" aria-haspopup="dialog" aria-label=${`${title}: details`} title="Details" @click=${() => this._openMoreInfo(moreInfoEntityId)}>${uiIcon('details')}</button>` : nothing}
+      </header>
     `;
   }
 
@@ -479,13 +485,14 @@ class RealElectricityPriceCard extends LitElement {
     ].filter(Boolean).join(';');
   }
 
-  private _renderUnavailable(missingEntityIds: string[]): TemplateResult {
+  private _renderUnavailable(config: RealElectricityPriceCardConfig, { missingEntityIds, moreInfoEntityId }: PriceDataResult): TemplateResult {
     // Both price sources missing is a configuration problem; existing sources without data are only unavailable.
     const notFound = missingEntityIds.length >= 2;
     const missing = missingEntityIds.length ? ` Missing: ${missingEntityIds.join(', ')}` : '';
     return html`
       <ha-card class="price-card">
         <div class="price-content">
+          ${this._renderHeader(config, moreInfoEntityId)}
           ${notFound
             ? notice({ tone: 'error', title: 'Price entities not found', message: missing.trim() })
             : notice({ tone: 'neutral', title: UNAVAILABLE_TEXT, message: `No hourly prices are available yet.${missing}` })}
@@ -582,15 +589,23 @@ class RealElectricityPriceCard extends LitElement {
     }
 
     .price-content {
+      display: grid;
+      grid-template-columns: minmax(0, 1fr);
+      gap: var(--tile-gap);
       padding: var(--tile-padding-large);
       border-radius: inherit;
       box-sizing: border-box;
     }
 
-    .family-header,
-    .price-stats { margin-bottom: var(--tile-gap); }
+    /* An entity id is one long word. */
+    .family-notice-message { overflow-wrap: anywhere; }
 
-    .price-card { container-type:inline-size; }
+    .price-card { container: price-card / inline-size; }
+    /* No room for "-0.0500 €/kWh" on one line: the chart under the tiles names the unit once.
+       It stays in the tile for a screen reader. */
+    @container price-card (max-width:367px) {
+      .price-stats small { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+    }
     @media (prefers-reduced-motion:reduce) { *,*::before,*::after { animation:none!important;transition:none!important; } }
   `];
 }

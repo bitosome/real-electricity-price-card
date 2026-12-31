@@ -2,10 +2,10 @@
 
 ## 0.5.0 — 2026-12-31
 
-- **The prices are tiles.** Now, Low, Average and High each have an icon on the left and a larger value, in two rows of two, as the small tiles of the other cards. A missing current price says Unavailable in its tile.
+- **The prices are tiles.** Now, Low, Average and High each have an icon on the left and a larger value, in two rows of two, as the small tiles of the other cards. A missing current price says Unavailable in its tile. On a card narrower than 370px the tiles show the numbers only, because "€/kWh" does not fit beside them; the chart under them names the unit.
 - **The title is a header like in the other cards:** an icon, the title, and the information button at the end of the row. The button opens the same details as before; the title itself no longer does.
 - A card without `name` and with `show_stats: false` shows only the chart and looks the same as before.
-- The notice for missing prices keeps the card background. It was see-through.
+- When prices are missing, the title stays above the notice, and a long entity name no longer runs out of it. The notice keeps the card background. It was see-through.
 - Uses `@bitosome/ha-card-ui` 2.0.0.
 
 ## 0.4.0 — 2026-12-30
