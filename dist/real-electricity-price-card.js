@@ -911,11 +911,11 @@ const _=globalThis,k=t=>t,M=_.trustedTypes,A=M?M.createPolicy("lit-html",{create
   </div>`}({name:t.label,shortName:t.shortLabel,icon:t.icon,disc:t.disc,value:t.value??"",unit:t.unit,state:t.note,status:t.tone,on:t.on,tone:t.activeTone,unavailable:e})}${!t.status||e||t.ariaLabel?V:G`<span class="family-visually-hidden">${t.status}</span>`}`,a=`family-device-face ${t.on&&!e?"on":""} ${t.className||""}`.replace(/\s+/g," ").trim();return t.onClick?G`<button
         type="button"
         class=${a}
-        title=${At(t.status)}
+        title=${At(e?void 0:t.status)}
         aria-label=${At(t.ariaLabel)}
         aria-haspopup=${At(t.hasPopup)}
         @click=${t.onClick}
-      >${i}</button>`:G`<div class=${a} title=${At(t.status)}>${i}</div>`}const qt=o`
+      >${i}</button>`:G`<div class=${a} title=${At(e?void 0:t.status)}>${i}</div>`}const qt=o`
   /* Every tile of a card stands in this grid, so their edges line up. Three share a row; one or
    * two left over share theirs in halves, and four are two rows of two. Only a single tile takes
    * the whole width. */
@@ -970,7 +970,10 @@ const _=globalThis,k=t=>t,M=_.trustedTypes,A=M?M.createPolicy("lit-html",{create
     outline: 1px solid transparent;
     outline-offset: -1px;
   }
-  .family-device-face.chosen .family-device-state { color: var(--family-muted-active); }
+  .family-device-face.chosen .family-device-state,
+  .family-device-face.chosen .family-device-readings,
+  .family-device-face.chosen .reading .family-device-name,
+  .family-device-face.chosen .family-device-value small { color: var(--family-muted-active); }
   /* Only the contents fade: a see-through face would show a neighbour's glow. */
   .family-device-face:disabled { cursor: default; opacity: 1; }
   .family-device-face:disabled:not([aria-busy="true"]) > .family-device-tile:not(:has(.family-device-disc.unavailable)) { opacity: 0.45; }
