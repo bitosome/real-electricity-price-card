@@ -805,14 +805,15 @@ const _=globalThis,k=t=>t,M=_.trustedTypes,A=M?M.createPolicy("lit-html",{create
     color: var(--secondary-text-color);
     overflow-wrap: anywhere;
   }
+  /* A number and its unit stay whole, the label wraps instead. Only a word longer than its share breaks. */
   .family-fact-value {
     flex: 0 1 auto;
-    min-width: 0;
+    min-width: auto;
     max-width: 62%;
     font-weight: 600;
     font-variant-numeric: tabular-nums;
     text-align: end;
-    overflow-wrap: anywhere;
+    overflow-wrap: break-word;
   }
   .family-fact-value.family-unavailable {
     font-weight: 400;
@@ -962,6 +963,14 @@ const _=globalThis,k=t=>t,M=_.trustedTypes,A=M?M.createPolicy("lit-html",{create
   .family-device-face.on .family-device-readings,
   .family-device-face.on .reading .family-device-name,
   .family-device-face.on .family-device-value small { color: var(--family-muted-active); }
+  /* The one picked out of a few, when nothing is on or at work: the tint and outline of a pressed toggle, and no glow. */
+  .family-device-face.chosen {
+    background: color-mix(in srgb, var(--primary-color) 16%, var(--tile-face));
+    box-shadow: inset 0 0 0 1px var(--family-accent-text);
+    outline: 1px solid transparent;
+    outline-offset: -1px;
+  }
+  .family-device-face.chosen .family-device-state { color: var(--family-muted-active); }
   /* Only the contents fade: a see-through face would show a neighbour's glow. */
   .family-device-face:disabled { cursor: default; opacity: 1; }
   .family-device-face:disabled:not([aria-busy="true"]) > .family-device-tile:not(:has(.family-device-disc.unavailable)) { opacity: 0.45; }
@@ -988,8 +997,8 @@ const _=globalThis,k=t=>t,M=_.trustedTypes,A=M?M.createPolicy("lit-html",{create
     box-sizing: border-box;
     text-align: start;
   }
-  /* Without readings the text, or a bar in it, goes to the edge. */
-  .family-device-text:last-child:not(:first-child) { grid-column: 2 / -1; }
+  /* Without readings the text, or a bar in it, goes to the edge, and a long word breaks there. */
+  .family-device-layout:has(> .family-device-text:last-child:not(:first-child)) { grid-template-columns: auto minmax(0, 1fr); }
 
   .family-device-disc {
     --disc: min(max(36px, calc(var(--family-device-icon-size, 20px) * 1.5)), calc(var(--tile-h, 60px) - 16px));
