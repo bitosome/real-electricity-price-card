@@ -597,9 +597,6 @@ class RealElectricityPriceCard extends LitElement {
       box-sizing: border-box;
     }
 
-    /* An entity id is one long word. */
-    .family-notice-message { overflow-wrap: anywhere; }
-
     .price-card { container: price-card / inline-size; }
     /* No room for "-0.0500 €/kWh" on one line: the chart under the tiles names the unit once.
        It stays in the tile for a screen reader. */

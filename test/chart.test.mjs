@@ -62,7 +62,7 @@ assert.equal(prices()[0].querySelector('ha-icon').icon,'mdi:clock-outline');asse
 const own=card.constructor.styles.at(-1).cssText;
 assert.match(own,/\.price-card\s*\{\s*container:\s*price-card \/ inline-size/);
 assert.match(own,/@container price-card \(max-width:\s*367px\)\s*\{\s*\.price-stats small\s*\{[^}]*clip-path/);
-assert.match(own,/\.family-notice-message\s*\{\s*overflow-wrap:\s*anywhere/,'a long entity id wraps inside its notice');
+assert.match(card.constructor.styles.map(sheet=>sheet.cssText).join(''),/\.family-notice-content\s*\{[^}]*overflow-wrap:\s*anywhere/,'a long entity id wraps inside its notice');
 // Without a title and with show_stats: false the card is the chart alone.
 card.setConfig({type:'custom:real-electricity-price-card',show_stats:false});await card.updateComplete;
 assert.deepEqual([...card.shadowRoot.querySelector('.price-content').children].map(child=>child.classList[0]),['family-chart-frame'],'chart only');
