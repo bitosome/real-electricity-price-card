@@ -14,7 +14,8 @@ The card renders a fixed 48-hour electricity price chart from the integration's 
 - Bar or step-line chart rendering.
 - Interactive selector for hour-by-hour price inspection, with hover or click/tap modes.
 - Live current-time marker uses the exact current minute while selection snaps by hourly price interval.
-- Optional title. Leave `name` empty or omit it to hide the title.
+- Optional header with a title and a details button. Leave `name` empty or omit it to hide the header.
+- Now, low, average and high price as four tiles with icons, in the same grid as the other cards. `show_stats: false` hides them.
 - Card-owned colors for past, current, future, and cheap hours.
 - Cheap-hour colors can use `number.real_electricity_price_acceptable_price` or a fixed threshold.
 - Configurable graph height, horizontal grid lines, units, decimals, y-axis bounds, and colors.
@@ -89,10 +90,10 @@ cheap_current_color: "#22c55e"
 | `yesterday_entity` | string | `sensor.real_electricity_price_hourly_prices_yesterday` | Sensor used to fill the current day's `00:00 -> 01:00` interval. |
 | `today_entity` | string | `sensor.real_electricity_price_hourly_prices_today` | Sensor whose `attributes.hourly_prices` array contains today's prices. |
 | `tomorrow_entity` | string | `sensor.real_electricity_price_hourly_prices_tomorrow` | Sensor whose `attributes.hourly_prices` array contains tomorrow's prices. |
-| `current_price_entity` | string | `sensor.real_electricity_price_current_price` | Optional sensor used for the current price in the stats row. |
+| `current_price_entity` | string | `sensor.real_electricity_price_current_price` | Optional sensor used for the Now tile. |
 | `cheap_price_entity` | string | `number.real_electricity_price_acceptable_price` | Entity used as the cheap-hour threshold when `cheap_threshold` is not set. |
 | `cheap_threshold` | number | entity value | Fixed cheap-hour threshold. Overrides `cheap_price_entity` when set. |
-| `name` | string | empty | Optional card title. If omitted or blank, no title is rendered. |
+| `name` | string | empty | Optional card title. If omitted or blank, the header with the details button is not rendered. |
 | `chart_type` | `bar` or `line` | `bar` | Chart rendering mode. `line` renders hourly prices as a step line, without interpolating between hours. |
 | `selector_mode` | `hover` or `click` | `hover` | `hover` previews the hour under the mouse and returns to the picked hour (or now) when the mouse leaves; click/tap and drag pick an hour. `click` updates only on click/tap and drag. |
 | `height` | number | `190` | Chart height in pixels (120–360). The chart keeps this height at every card width. |
@@ -102,7 +103,7 @@ cheap_current_color: "#22c55e"
 | `unit` | string | `€/kWh` | Price unit label. |
 | `show_current_marker` | boolean | `true` | Shows a vertical marker for the exact current time when visible in the 48-hour window. |
 | `show_extremes` | boolean | `true` | Shows H/L labels on the highest and lowest visible prices. |
-| `show_stats` | boolean | `true` | Shows current, low, average, and high summary chips. |
+| `show_stats` | boolean | `true` | Shows the now, low, average and high prices as tiles above the chart. |
 | `past_color` | string | `#bfdbfe` | Color for past non-cheap hours. |
 | `current_hour_color` | string | `#3b82f6` | Color for the current non-cheap hour. |
 | `future_color` | string | `#93c5fd` | Color for future non-cheap hours. |
@@ -135,12 +136,12 @@ The card reads `actual_price` first, then falls back to `price`, `y`, or `nord_p
 
 ## Shared UI library and accessible chart
 
-Version 0.4.0 bundles the pinned [`@bitosome/ha-card-ui`](https://github.com/bitosome/ha-card-ui) 1.14.0 package, including its shared time-series chart. Space Hub remains the visual reference. Shared tokens, typography, theme surfaces and native HA more-info behavior come from the library; `src/shared` import paths are compatibility re-exports, not vendored copies.
+The card bundles the [`@bitosome/ha-card-ui`](https://github.com/bitosome/ha-card-ui) release pinned in `package.json`, including its shared header, tiles and time-series chart. Space Hub remains the visual reference. Shared tokens, typography, theme surfaces and native HA more-info behavior come from the library; `src/shared` import paths are compatibility re-exports, not vendored copies.
 
-The chart is the shared time-series chart from `@bitosome/ha-card-ui` 1.14.0, shared with the Space Hub weather forecast and the 3D printer power history. It remains directly interactive: arrow keys, Home/End and Page Up/Down select intervals and Escape returns to the current hour; touch preserves vertical scrolling and horizontal scrubbing. Selected time, sign and unit stay visible, missing readings remain gaps, and negative prices remain negative. A chart does not need an extra modal merely to match device cards.
+The chart is the shared time-series chart from `@bitosome/ha-card-ui`, shared with the Space Hub weather forecast and the 3D printer power history. It remains directly interactive: arrow keys, Home/End and Page Up/Down select intervals and Escape returns to the current hour; touch preserves vertical scrolling and horizontal scrubbing. Selected time, sign and unit stay visible, missing readings remain gaps, and negative prices remain negative. A chart does not need an extra modal merely to match device cards.
 
 Chart labels stay at 11 px and the chart keeps its configured height whatever the card width, and time ticks thin out on narrow cards. Prices, axis labels and times follow the Home Assistant profile (language, number format, 12/24-hour clock and time zone). A missing price reads "Unavailable" without a unit, and a card without price data shows a shared notice instead of red text.
 
 Run `npm run check` for typecheck, build and interaction regressions. Tagged releases publish the self-contained dashboard bundle. Shared library updates require an explicit dependency/lockfile update, rebuild and card release; no extra HACS resource is required.
 
-The optional card title includes the common information icon and opens native Home Assistant entity details. It is a labeled dialog launcher with a 44px minimum target; long titles wrap without losing the details affordance. Price-chart configuration stays in Home Assistant’s native card editor. The chart colour options are empty by default, so the grid, current-time marker and chart background match the other family charts; the defaults that versions up to 0.2.0 saved into dashboards are treated as unset.
+The optional header has an icon, the title and the common information button at the end, which opens native Home Assistant entity details. The button is a labeled dialog launcher with a 44px target; long titles wrap beside it. Price-chart configuration stays in Home Assistant’s native card editor. The chart colour options are empty by default, so the grid, current-time marker and chart background match the other family charts; the defaults that versions up to 0.2.0 saved into dashboards are treated as unset.

@@ -11,17 +11,18 @@ import {
   hassTimeZone,
   headerStyles,
   isAvailableValue,
+  metricTile,
   notice,
   showEntityMoreInfo,
   stepDecimals,
-  telemetryStyles,
-  UI_ICONS,
+  tileStyles,
+  uiIcon,
   UNAVAILABLE_TEXT,
   type ChartDomain,
   type ChartPoint,
 } from '@bitosome/ha-card-ui';
 
-const CARD_VERSION = '0.4.0';
+const CARD_VERSION = '0.5.0';
 const DEFAULT_YESTERDAY_ENTITY = 'sensor.real_electricity_price_hourly_prices_yesterday';
 const DEFAULT_TODAY_ENTITY = 'sensor.real_electricity_price_hourly_prices_today';
 const DEFAULT_TOMORROW_ENTITY = 'sensor.real_electricity_price_hourly_prices_tomorrow';
@@ -453,12 +454,11 @@ class RealElectricityPriceCard extends LitElement {
       <ha-card class="price-card" style=${this._cardStyle(config)}>
         <div class="price-content">
           ${title ? html`
-            <div class="price-head">
-              <button type="button" class="price-title family-title" aria-haspopup="dialog" aria-label=${`${title}: details`} title="Details" @click=${() => this._openMoreInfo(moreInfoEntityId)}>
-                <span>${title}</span>
-                <ha-icon .icon=${UI_ICONS.details} aria-hidden="true"></ha-icon>
-              </button>
-            </div>
+            <header class="family-header">
+              <div class="family-brand"><ha-icon .icon=${'mdi:lightning-bolt'} aria-hidden="true"></ha-icon></div>
+              <div class="family-identity"><h2 class="family-title">${title}</h2></div>
+              <button type="button" class="family-icon-button price-details" aria-haspopup="dialog" aria-label=${`${title}: details`} title="Details" @click=${() => this._openMoreInfo(moreInfoEntityId)}>${uiIcon('details')}</button>
+            </header>
           ` : nothing}
 
           ${config.show_stats === false ? nothing : this._renderStats(config, pricePoints, minPoint, maxPoint, current)}
@@ -502,24 +502,23 @@ class RealElectricityPriceCard extends LitElement {
     current: number | undefined,
   ): TemplateResult {
     return html`
-      <div class="price-stats family-telemetry">
-        ${this._renderStat('Now', current, config)}
-        ${this._renderStat('Low', minPoint.value, config)}
-        ${this._renderStat('Average', average(points), config)}
-        ${this._renderStat('High', maxPoint.value, config)}
+      <div class="price-stats family-tile-grid" role="group" aria-label="Prices">
+        ${this._renderStat('Now', 'mdi:clock-outline', current, config)}
+        ${this._renderStat('Low', 'mdi:arrow-down', minPoint.value, config)}
+        ${this._renderStat('Average', 'mdi:approximately-equal', average(points), config)}
+        ${this._renderStat('High', 'mdi:arrow-up', maxPoint.value, config)}
       </div>
     `;
   }
 
-  private _renderStat(label: string, value: number | undefined, config: RealElectricityPriceCardConfig): TemplateResult {
-    return html`
-      <div class="price-stat family-telemetry-cell">
-        <span class="family-telemetry-label">${label}</span>
-        ${isAvailableValue(value)
-          ? html`<span class="family-telemetry-value">${formatHassNumber(this.hass, value, { digits: priceDecimals(config) })} <span class="price-unit">${priceUnit(config)}</span></span>`
-          : html`<span class="family-telemetry-value family-unavailable">${UNAVAILABLE_TEXT}</span>`}
-      </div>
-    `;
+  private _renderStat(label: string, icon: string, value: number | undefined, config: RealElectricityPriceCardConfig): TemplateResult {
+    return metricTile({
+      label,
+      icon,
+      value: formatHassNumber(this.hass, value, { digits: priceDecimals(config) }),
+      unit: priceUnit(config),
+      available: isAvailableValue(value),
+    });
   }
 
   private _renderChart(config: RealElectricityPriceCardConfig, pricePoints: PricePoint[], domain: ChartDomain): TemplateResult {
@@ -569,7 +568,7 @@ class RealElectricityPriceCard extends LitElement {
     showEntityMoreInfo(this, entityId);
   }
 
-  static styles = [designTokens, familyStyles, componentStyles, headerStyles, telemetryStyles, chartStyles, css`
+  static styles = [designTokens, familyStyles, componentStyles, headerStyles, tileStyles, chartStyles, css`
     :host {
       display: block;
       color: var(--primary-text-color);
@@ -578,7 +577,7 @@ class RealElectricityPriceCard extends LitElement {
     ha-card.price-card {
       overflow: hidden;
       border-radius: var(--family-radius);
-      background: var(--rep-card-bg);
+      background: var(--rep-card-bg, var(--family-surface));
       box-shadow: var(--ha-card-box-shadow, none);
     }
 
@@ -588,80 +587,11 @@ class RealElectricityPriceCard extends LitElement {
       box-sizing: border-box;
     }
 
-    .price-head {
-      display: flex;
-      align-items: flex-start;
-      justify-content: space-between;
-      gap: 16px;
-      margin-bottom: var(--tile-gap);
-    }
-
-    .price-title {
-      display: inline-flex;
-      align-items: center;
-      gap: 8px;
-      max-width: 100%;
-      padding: 0;
-      border: 0;
-      background: transparent;
-      color: var(--primary-text-color);
-      font-family: inherit;
-      min-height: 44px;
-      text-align: left;
-      cursor: pointer;
-    }
-
-    .price-title span { min-width: 0; overflow-wrap: anywhere; }
-    .price-title ha-icon { width: 22px; height: 22px; --mdc-icon-size: 22px; flex: 0 0 22px; color: var(--secondary-text-color); }
-
-    .price-title:focus {
-      outline: none;
-    }
-
-    .price-title:focus-visible {
-      outline: 3px solid var(--primary-color);
-      outline-offset: 3px;
-      border-radius: 4px;
-    }
-
-    .price-stats {
-      --family-telemetry-columns: 4;
-      margin-bottom: var(--tile-gap);
-      border-radius: var(--tile-border-radius);
-      background: var(--family-tile);
-    }
-
-    .price-unit {
-      color: var(--secondary-text-color);
-      font-size: 11px;
-      font-weight: 500;
-      white-space: nowrap;
-    }
+    .family-header,
+    .price-stats { margin-bottom: var(--tile-gap); }
 
     .price-card { container-type:inline-size; }
-    .price-stat .family-telemetry-value { line-height:1.4; }
     @media (prefers-reduced-motion:reduce) { *,*::before,*::after { animation:none!important;transition:none!important; } }
-    @container (max-width: 480px) {
-      .price-content {
-        padding: var(--tile-padding-large);
-      }
-
-      .price-head {
-        gap: 10px;
-      }
-
-      .price-title {
-        max-width: 64%;
-      }
-
-      .price-stats {
-        --family-telemetry-columns: 2;
-      }
-
-      .price-stat:nth-child(2n) {
-        border-inline-end: 0;
-      }
-    }
   `];
 }
 

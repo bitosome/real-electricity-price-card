@@ -14,7 +14,14 @@ card.hass={locale:{language:'en-GB',time_format:'24'},config:{time_zone:'UTC'},s
 document.body.append(card);await card.updateComplete;
 let detailsEvent;
 document.body.addEventListener('hass-more-info',event=>{detailsEvent=event;},{once:true});
-card.shadowRoot.querySelector('.price-title').click();
+// Header: the disc, the title, and one icon button at the end.
+const header=card.shadowRoot.querySelector('.family-header');
+assert.deepEqual([...header.children].map(child=>child.classList[0]),['family-brand','family-identity','family-icon-button']);
+assert.equal(header.querySelector('.family-title').textContent,'Electricity');
+assert.equal(header.querySelector('.family-brand ha-icon').icon,'mdi:lightning-bolt');
+const details=header.querySelector('.family-icon-button');
+assert.equal(details.getAttribute('aria-label'),'Electricity: details');assert.equal(details.getAttribute('aria-haspopup'),'dialog');assert.equal(details.querySelector('ha-icon').icon,'mdi:information-outline');
+details.click();
 assert.equal(detailsEvent?.detail.entityId,'sensor.real_electricity_price_hourly_prices_today','Details opens the native HA entity dialog for the actual price source');
 assert.equal(card.shadowRoot.querySelectorAll('dialog').length,0,'Native entity details does not stack a second custom dialog');
 let chart=card.shadowRoot.querySelector('[role=slider]');assert.ok(chart);
@@ -40,9 +47,20 @@ const pointer=async(type,i,pointerType='mouse')=>{chart.getBoundingClientRect=()
   chart.dispatchEvent(new PointerEvent(type,{clientX:barX(i),clientY:50,pointerId:1,pointerType,bubbles:true,cancelable:true}));await card.updateComplete;chart=card.shadowRoot.querySelector('[role=slider]');};
 await pointer('pointermove',3);assert.equal(chart.getAttribute('aria-valuenow'),'3','hover mode selects on mouse move');
 await pointer('pointermove',0,'pen');assert.equal(chart.getAttribute('aria-valuenow'),'3','a hovering pen does not scrub');
-const now=card.shadowRoot.querySelector('.price-stat .family-telemetry-value');
-assert.equal(now.textContent.trim(),'Unavailable','missing live price is not zero');assert.ok(now.classList.contains('family-unavailable'));assert.equal(now.querySelector('.price-unit'),null,'missing value hides its unit');
-assert.match(card.shadowRoot.querySelectorAll('.price-stat .family-telemetry-value')[1].textContent,/-0\.0500\s+€\/kWh/,'available stats keep a separate unit');
+// The four prices are tiles of one grid, each with its icon disc before the text.
+const prices=()=>[...card.shadowRoot.querySelectorAll('.price-stats.family-tile-grid > .family-device-face')];
+assert.deepEqual(prices().map(tile=>tile.querySelector('.family-device-name').textContent),['Now','Low','Average','High']);
+assert.deepEqual(prices().slice(1).map(tile=>tile.querySelector('.family-device-layout').firstElementChild.querySelector('ha-icon').icon),['mdi:arrow-down','mdi:approximately-equal','mdi:arrow-up']);
+assert.ok(prices().every(tile=>tile.querySelector('.family-device-layout').firstElementChild.classList.contains('family-device-disc')),'the disc is on the left');
+const now=prices()[0];
+assert.equal(now.querySelector('.family-device-state').textContent.trim(),'Unavailable','missing live price is not zero');assert.ok(now.querySelector('.family-device-disc.unavailable'));assert.equal(now.querySelector('.family-device-value'),null,'missing value hides its unit');
+assert.match(prices()[1].querySelector('.family-device-value').textContent,/^-0\.0500/);assert.equal(prices()[1].querySelector('.family-device-value small').textContent,'€/kWh','available stats keep a separate unit');
+card.hass={...card.hass,states:{...card.hass.states,'sensor.real_electricity_price_current_price':{state:'0.1345',attributes:{}}}};await card.updateComplete;
+assert.equal(prices()[0].querySelector('ha-icon').icon,'mdi:clock-outline');assert.match(prices()[0].textContent,/0\.1345/);
+// Without a title and with show_stats: false the card is the chart alone.
+card.setConfig({type:'custom:real-electricity-price-card',show_stats:false});await card.updateComplete;
+assert.deepEqual([...card.shadowRoot.querySelector('.price-content').children].map(child=>child.classList[0]),['family-chart-frame'],'chart only');
+card.setConfig({type:'custom:real-electricity-price-card',name:'Electricity',show_stats:true});await card.updateComplete;chart=card.shadowRoot.querySelector('[role=slider]');
 const axis=()=>[...card.shadowRoot.querySelectorAll('.family-chart-axis')].map(t=>t.textContent);
 const axisText=()=>axis().map(t=>t.replace(/\s/g,' ').replace('−','-'));
 assert.deepEqual(axisText(),['-0.10 €','0.00 €','0.10 €','0.20 €','0.30 €'],'a day with negative prices keeps a tight axis');
@@ -128,8 +146,7 @@ const unit=[...editor.shadowRoot.querySelectorAll('label')].find(l=>l.textConten
 unit.value='c/kWh';unit.dispatchEvent(new Event('input'));
 assert.equal(saved?.unit,'c/kWh');for(const key of ['fill_color','marker_color','grid_color','chart_background'])assert.ok(!(key in saved),`the next editor save drops the legacy ${key} default`);editor.remove();
 const styles=card.constructor.styles.flat().map(s=>s.cssText).join('');assert.match(styles,/touch-action:\s*pan-y/);assert.match(styles,/@container/);
-assert.doesNotMatch(styles,/Roboto/,'card follows the family font');assert.match(styles,/font-size:\s*11px/);assert.doesNotMatch(styles,/--rep-text-scale/);
-assert.ok(card.shadowRoot.querySelector('.price-title.family-title'),'title uses the shared title style');
+assert.doesNotMatch(styles,/Roboto/,'card follows the family font');assert.doesNotMatch(card.constructor.styles.at(-1).cssText,/font-size|border-radius:\s*\d/,'type sizes and corners come from the library');assert.doesNotMatch(styles,/--rep-text-scale/);
 card.hass={...card.hass,states:{'sensor.real_electricity_price_hourly_prices_today':{state:'0',attributes:{hourly_prices:[]}}}};await card.updateComplete;
 let state=card.shadowRoot.querySelector('.family-notice');
 assert.equal(state?.dataset.tone,'neutral','existing entities without prices are unavailable, not an error');assert.equal(state.getAttribute('role'),'status');assert.match(state.textContent,/Unavailable/);
