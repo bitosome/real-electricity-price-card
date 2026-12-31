@@ -172,6 +172,29 @@ const _=globalThis,k=t=>t,M=_.trustedTypes,A=M?M.createPolicy("lit-html",{create
     border-radius: var(--tile-border-radius, 12px);
     box-shadow: var(--tile-shadow-default);
   }
+  /* A large tile whose device is at work: the brighter face of a tile that is on, with its glow. */
+  .family-surface.on {
+    --secondary-text-color: var(--family-muted-active);
+    background: var(--tile-face-active);
+  }
+  /* The fill of an icon disc while on, in a tile and in a row. */
+  :is(.family-device-disc, .family-row-disc).on {
+    background: var(--switch-on-color, #ffc107);
+    color: var(--icon-on-fill);
+  }
+  :is(.family-device-disc, .family-row-disc).on[data-device-tone="power"] {
+    background: var(--switch-smart-on-color, #00c853);
+  }
+  :is(.family-device-disc, .family-row-disc).on[data-device-tone="alert"] {
+    background: var(--switch-lock-unlocked-color, #e53935);
+    color: var(--status-icon-on-color, #ffffff);
+  }
+  :is(.family-device-disc, .family-row-disc).on[data-device-tone="heat"] {
+    background: var(--status-heat-color, #ff7043);
+  }
+  :is(.family-device-disc, .family-row-disc).on[data-device-tone="active"] {
+    background: var(--family-active);
+  }
   @media (hover: hover) {
     .family-icon-button:not(:disabled):hover {
       background: color-mix(in srgb, var(--primary-text-color) 6%, transparent);
@@ -216,6 +239,14 @@ const _=globalThis,k=t=>t,M=_.trustedTypes,A=M?M.createPolicy("lit-html",{create
   .family-identity {
     min-width: 0;
     flex: 1;
+  }
+  /* The title with its state chip beside it. */
+  .family-title-row {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 4px 8px;
+    min-width: 0;
   }
   .family-title {
     font-size: 18px;
@@ -305,7 +336,10 @@ const _=globalThis,k=t=>t,M=_.trustedTypes,A=M?M.createPolicy("lit-html",{create
     color: var(--secondary-text-color);
   }
   .family-telemetry.icons .on ha-icon {
-    color: var(--family-telemetry-on, var(--family-active-text));
+    color: var(--family-active-text);
+  }
+  .family-telemetry.icons .on.heat ha-icon {
+    color: var(--family-heat-text);
   }
   .family-telemetry.icons .family-telemetry-label {
     font-size: 11px;
@@ -313,6 +347,11 @@ const _=globalThis,k=t=>t,M=_.trustedTypes,A=M?M.createPolicy("lit-html",{create
   }
   .family-telemetry.icons .family-telemetry-value {
     line-height: 1.3;
+  }
+  /* "Unavailable" stays one word in a third of a phone. */
+  .family-telemetry.icons .family-telemetry-value.family-unavailable {
+    font-size: 11px;
+    font-weight: 400;
   }
   button.family-telemetry-cell {
     cursor: pointer;
@@ -331,6 +370,9 @@ const _=globalThis,k=t=>t,M=_.trustedTypes,A=M?M.createPolicy("lit-html",{create
     .family-telemetry.icons .family-telemetry-cell {
       column-gap: 5px;
       padding-inline: 5px;
+    }
+    .family-telemetry.icons .family-telemetry-value.family-unavailable {
+      font-size: 10px;
     }
   }
 `,o`
@@ -582,22 +624,17 @@ const _=globalThis,k=t=>t,M=_.trustedTypes,A=M?M.createPolicy("lit-html",{create
   }
   .family-toggle[aria-pressed="true"] {
     background: color-mix(in srgb, var(--primary-color) 16%, transparent);
-    box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--primary-color) 40%, transparent);
+    box-shadow: inset 0 0 0 1px var(--family-accent-text);
+    /* Forced colours drop the tint and the ring. */
+    outline: 1px solid transparent;
+    outline-offset: -1px;
+  }
+  .family-toggle[aria-pressed="true"]:focus-visible {
+    outline: 3px solid var(--primary-color);
+    outline-offset: 3px;
   }
   .family-toggle[aria-pressed="true"] ha-icon {
-    color: var(--primary-color);
-  }
-  /*
-   * Unpressed, the check keeps its slot (so selecting never changes the pill's width,
-   * whatever padding a card sets) and the label is shifted by half that slot
-   * (22px icon + 8px gap) so it reads centred. translate does not affect layout.
-   * Low specificity: a left-aligned option list can reset it with "translate: none".
-   */
-  .family-toggle[aria-pressed="false"] .family-toggle-check {
-    visibility: hidden;
-  }
-  .family-toggle:where([aria-pressed="false"]:has(> .family-toggle-check)) > :where(:not(.family-toggle-check)) {
-    translate: 15px 0;
+    color: var(--family-accent-text);
   }
   .family-chip .family-visually-hidden {
     position: absolute;
@@ -708,28 +745,105 @@ const _=globalThis,k=t=>t,M=_.trustedTypes,A=M?M.createPolicy("lit-html",{create
     font-size: 13px;
     line-height: 1.5;
   }
-  .family-disclosure-toggle {
+  .family-disclosure.family-surface > .family-disclosure-toggle {
+    min-height: 56px;
+    padding: 10px 12px;
+    border-radius: inherit;
+  }
+  .family-disclosure.family-surface > .family-disclosure-content {
+    padding: 0 12px 10px;
+  }
+
+  /* A dialog page is a column of these: settings, facts or a note, each group on one tile face. */
+  .family-group {
+    display: grid;
+    gap: 8px;
+    min-width: 0;
+    padding: 10px 12px;
+  }
+  .family-group > :is(h2, h3) {
+    margin: 0;
+    font-size: 13px;
+    font-weight: 600;
+    line-height: 1.4;
+  }
+  .family-facts {
+    display: grid;
+    min-width: 0;
+  }
+  /* A group of facts only: their own height is the space above and below. */
+  .family-group:has(> .family-facts:only-child) {
+    padding-block: 2px;
+  }
+  .family-fact {
     display: flex;
     align-items: center;
-    gap: 8px;
-    min-height: 44px;
+    justify-content: space-between;
+    gap: 12px;
+    box-sizing: border-box;
     width: 100%;
+    min-width: 0;
+    min-height: 44px;
+    margin: 0;
+    padding: 6px 0;
     border: 0;
+    color: var(--primary-text-color);
     background: transparent;
-    color: inherit;
-    text-align: start;
     font: inherit;
-    cursor: pointer;
+    font-size: 13px;
+    line-height: 1.4;
+    text-align: start;
   }
-  .family-disclosure-label {
-    flex: 1;
-    font-size: 14px;
+  .family-fact + .family-fact {
+    border-top: 1px solid color-mix(in srgb, var(--primary-text-color) 7%, transparent);
+  }
+  .family-fact-label {
+    flex: 1 1 auto;
+    min-width: 0;
+    color: var(--secondary-text-color);
+    overflow-wrap: anywhere;
+  }
+  .family-fact-value {
+    flex: 0 1 auto;
+    min-width: 0;
+    max-width: 62%;
     font-weight: 600;
+    font-variant-numeric: tabular-nums;
+    text-align: end;
+    overflow-wrap: anywhere;
   }
-  .family-disclosure-toggle > ha-icon {
-    width: 22px;
-    height: 22px;
-    --mdc-icon-size: 22px;
+  .family-fact-value.family-unavailable {
+    font-weight: 400;
+  }
+  .family-fact-value small {
+    margin-inline-start: 3px;
+    color: var(--secondary-text-color);
+    font-size: 12px;
+    font-weight: 400;
+  }
+  .family-fact > .family-row-next {
+    --family-row-icon-size: 18px;
+    margin-inline-start: -4px;
+  }
+  button.family-fact {
+    cursor: pointer;
+    touch-action: manipulation;
+  }
+  button.family-fact:focus-visible {
+    border-radius: 8px;
+    outline: 3px solid var(--primary-color);
+    outline-offset: 2px;
+  }
+  /* An explanation under the group it belongs to. */
+  .family-hint {
+    margin: 0;
+    padding-inline: 12px;
+    color: var(--secondary-text-color);
+    font-size: 12px;
+    line-height: 1.5;
+  }
+  .family-group > .family-hint {
+    padding-inline: 0;
   }
   .family-dialog-header h2 {
     flex: 1;
@@ -742,13 +856,13 @@ const _=globalThis,k=t=>t,M=_.trustedTypes,A=M?M.createPolicy("lit-html",{create
     style=${t.style||V}
   >
     <div class="family-device-layout">
-      ${e||t.pending?W`<span class=${o} data-device-tone=${t.tone||"on"} data-tone=${At(l)}
+      ${!t.disc||t.pending||t.unavailable?e||t.pending?W`<span class=${o} data-device-tone=${t.tone||"on"} data-tone=${At(l)}
             >${t.pending?Et():W`<ha-icon .icon=${e} aria-hidden="true"></ha-icon>`}</span
-          >`:V}
+          >`:V:t.disc}
       <span class="family-device-text">
         ${t.name?t.shortName?W`<span class="family-device-name full">${t.name}</span
                 ><span class="family-device-name short" aria-hidden="true">${t.shortName}</span>`:W`<span class="family-device-name">${t.name}</span>`:V}
-        ${s&&!t.unavailable?W`<span class="family-device-value"
+        ${t.value&&!t.unavailable?W`<span class="family-device-value"
               >${t.value}${t.unit?W`<small>${t.unit}</small>`:V}</span
             >`:V}
         ${t.body??V}
@@ -766,7 +880,7 @@ const _=globalThis,k=t=>t,M=_.trustedTypes,A=M?M.createPolicy("lit-html",{create
             >${n.map(t=>W`<span>${t}</span>`)}</span
           >`:V}
     </div>
-  </div>`}({name:t.label,shortName:t.shortLabel,icon:t.icon,value:t.value,unit:t.unit,state:t.note,status:t.tone,on:t.on,tone:t.activeTone,unavailable:e})}${!t.status||e||t.ariaLabel?V:W`<span class="family-visually-hidden">${t.status}</span>`}`,a=`family-device-face ${t.on&&!e?"on":""} ${t.className||""}`.replace(/\s+/g," ").trim();return t.onClick?W`<button
+  </div>`}({name:t.label,shortName:t.shortLabel,icon:t.icon,disc:t.disc,value:t.value??"",unit:t.unit,state:t.note,status:t.tone,on:t.on,tone:t.activeTone,unavailable:e})}${!t.status||e||t.ariaLabel?V:W`<span class="family-visually-hidden">${t.status}</span>`}`,a=`family-device-face ${t.on&&!e?"on":""} ${t.className||""}`.replace(/\s+/g," ").trim();return t.onClick?W`<button
         type="button"
         class=${a}
         title=${At(t.status)}
@@ -820,7 +934,9 @@ const _=globalThis,k=t=>t,M=_.trustedTypes,A=M?M.createPolicy("lit-html",{create
   .family-device-face.on .family-device-readings,
   .family-device-face.on .reading .family-device-name,
   .family-device-face.on .family-device-value small { color: var(--family-muted-active); }
-  .family-device-face:disabled { cursor: default; }
+  /* Only the contents fade: a see-through face would show a neighbour's glow. */
+  .family-device-face:disabled { cursor: default; opacity: 1; }
+  .family-device-face:disabled:not([aria-busy="true"]) > .family-device-tile:not(:has(.family-device-disc.unavailable)) { opacity: 0.45; }
   /* A command on its way stays fully readable, also where the card dims its disabled buttons. */
   .family-device-face[aria-busy="true"]:disabled { opacity: 1; cursor: progress; }
   .family-device-face:focus-visible { outline: 3px solid var(--primary-color); outline-offset: -3px; }
@@ -864,14 +980,9 @@ const _=globalThis,k=t=>t,M=_.trustedTypes,A=M?M.createPolicy("lit-html",{create
     --mdc-icon-size: var(--glyph);
     color: inherit;
   }
-  .family-device-disc.on { background: var(--switch-on-color, #ffc107); color: var(--icon-on-fill); }
-  .family-device-disc.on[data-device-tone="power"] { background: var(--switch-smart-on-color, #00c853); }
-  .family-device-disc.on[data-device-tone="alert"] {
-    background: var(--switch-lock-unlocked-color, #e53935);
-    color: var(--status-icon-on-color, #ffffff);
-  }
-  .family-device-disc.on[data-device-tone="heat"] { background: var(--status-heat-color, #ff7043); }
-  .family-device-disc.on[data-device-tone="active"] { background: var(--family-active); }
+  /* The main tile of a card: one size for its disc everywhere. */
+  .family-device-disc.large { --disc: 52px; }
+  .family-device-disc.large ha-icon { --glyph: 30px; }
   .family-device-disc[data-tone] {
     background: color-mix(in srgb, var(--family-tone) 18%, transparent);
     color: color-mix(in srgb, var(--family-tone) 70%, var(--primary-text-color));
@@ -981,6 +1092,8 @@ const _=globalThis,k=t=>t,M=_.trustedTypes,A=M?M.createPolicy("lit-html",{create
     .family-device-layout { column-gap: 4px; padding: 6px 3px 6px clamp(3px, calc(100cqi - 94px), 8px); }
     .family-device-disc { --disc: 24px; }
     .family-device-name { -webkit-line-clamp: 3; -webkit-hyphens: auto; hyphens: auto; }
+    /* "Unavailable" is just wider than the text column. */
+    .family-device-disc.unavailable + .family-device-text .family-device-state { font-size: 11px; }
   }
   @media (prefers-reduced-motion: reduce) {
     .family-device-disc, .family-device-face { transition: none; }
@@ -1529,26 +1642,27 @@ const _=globalThis,k=t=>t,M=_.trustedTypes,A=M?M.createPolicy("lit-html",{create
       background: color-mix(in srgb, var(--primary-text-color) 6%, transparent);
     }
   }
-`,ei="sensor.real_electricity_price_hourly_prices_yesterday",ii="sensor.real_electricity_price_hourly_prices_today",ai="sensor.real_electricity_price_hourly_prices_tomorrow",ri="sensor.real_electricity_price_current_price",ni="number.real_electricity_price_acceptable_price",oi="€/kWh",si=36e5,li=[6,8,12,16,24,48],ci={fill_color:["rgba(56, 199, 243, 0.18)"],marker_color:["#38c7f3"],grid_color:["rgba(255, 255, 255, 0.14)","var(--divider-color, rgba(127, 127, 127, 0.25))"],chart_background:["rgba(33, 52, 62, 0.88)","color-mix(in srgb, var(--card-background-color, #303446) 94%, var(--primary-color, #c39ce3))"]};function di(t,e,i){const a=Number(t);if(Number.isFinite(a))return Math.max(e,Math.min(i,a))}function hi(t){if("number"==typeof t&&Number.isFinite(t))return t;if("string"==typeof t){const e=Number(t);if(Number.isFinite(e))return e;const i=new Date(t).getTime();if(Number.isFinite(i))return i}}function mi(...t){for(const e of t){if(null==e||""===e)continue;const t=Number(e);if(Number.isFinite(t))return t}}function pi(t){const e=t?.attributes?.hourly_prices;return Array.isArray(e)?e.reduce((t,e)=>{const i=e,a=Array.isArray(i)?hi(i[0]):hi(i.start_time)??hi(i.x),r=Array.isArray(i)?mi(i[1]):mi(i.actual_price,i.price,i.y,i.nord_pool_price);return void 0===a||void 0===r||t.push({timestamp:a,value:r,sourceTimestamp:a}),t},[]).sort((t,e)=>t.timestamp-e.timestamp):[]}function fi(t){return"line"===(t.chart_type||t.graph_type)?"line":"bar"}function ui(t){return"click"===t.selector_mode?"click":"hover"}function yi(t,e){const i=t[e],a="string"==typeof i?i.trim():"",r=t=>t.replace(/\s+/g,"").toLowerCase();if(a&&!ci[e].some(t=>r(t)===r(a)))return a}function gi(t){return di(t.height,120,360)||190}function vi(t){return Math.round(di(t.horizontal_lines,2,9)||5)}function xi(t){return Math.round(di(t.price_decimals,0,6)??4)}function bi(t){return Math.round(di(t.axis_decimals,0,4)??2)}function $i(t){return t.unit||oi}function wi(t){return $i(t).split("/")[0].trim()||void 0}function _i(t,e,i){return new Intl.DateTimeFormat("en-US",{...i,timeZone:e}).formatToParts(new Date(t)).reduce((t,e)=>("literal"!==e.type&&(t[e.type]=e.value),t),{})}function ki(t,e){const i=_i(t,e,{year:"numeric",month:"2-digit",day:"2-digit",hour:"2-digit",minute:"2-digit",second:"2-digit",hourCycle:"h23"}),a=Number(i.year),r=Number(i.month),n=Number(i.day),o=Number(i.hour),s=Number(i.minute),l=Number(i.second);return[a,r,n,o,s,l].every(Number.isFinite)?Date.UTC(a,r-1,n,o,s,l)-t:0}function Mi(t){const e=function(t){return Ot(t)}(t);if(e)try{const t=_i(Date.now(),e,{year:"numeric",month:"2-digit",day:"2-digit"}),i=Number(t.year),a=Number(t.month),r=Number(t.day);if(![i,a,r].every(Number.isFinite))return;const n=Date.UTC(i,a-1,r,0,0,0,0),o=ki(n,e);return n-ki(n-o,e)}catch{return}}function Ai(t){const e={yesterday_entity:ei,today_entity:ii,tomorrow_entity:ai,current_price_entity:ri,cheap_price_entity:ni,chart_type:"bar",selector_mode:"hover",height:190,horizontal_lines:5,price_decimals:4,axis_decimals:2,unit:oi,show_current_marker:!0,show_extremes:!0,show_stats:!0,card_background:"var(--ha-card-background, var(--card-background-color, #1f1f1f))",...t};for(const t of Object.keys(ci)){const i=yi(e,t);i?e[t]=i:delete e[t]}return e}class Si extends ct{constructor(){super(...arguments),this._charts=new Je(this)}static async getConfigElement(){return await customElements.whenDefined("real-electricity-price-card-editor"),document.createElement("real-electricity-price-card-editor")}static getStubConfig(){return{type:"custom:real-electricity-price-card",yesterday_entity:ei,today_entity:ii,tomorrow_entity:ai,current_price_entity:ri,chart_type:"bar"}}setConfig(t){this._config=Ai(t||{})}getCardSize(){const t=gi(this._config||{});return Math.max(3,Math.ceil((t+150)/50))}render(){if(!this._config)return W``;const t=Ai(this._config),e=function(t){const e=new Date;e.setHours(0,0,0,0);const i=Mi(t)??e.getTime();return{start:i,end:i+1728e5}}(this.hass),i=function(t,e,i){const a=e.yesterday_entity||ei,r=e.today_entity||ii,n=e.tomorrow_entity||ai,o=t?.states[a],s=t?.states[r],l=t?.states[n],c=[...pi(o),...pi(s),...pi(l)].reduce((t,e)=>(e.timestamp>=i.start&&e.timestamp<i.end&&t.set(e.timestamp,e),t),new Map),d=[s?void 0:r,l?void 0:n].filter(t=>Boolean(t));return{points:[...c.values()].sort((t,e)=>t.timestamp-e.timestamp),moreInfoEntityId:s?r:l?n:void 0,missingEntityIds:d}}(this.hass,t,e);if(!i.points.length)return this._renderUnavailable(i.missingEntityIds);const a="string"==typeof t.name?t.name.trim():"",r=i.points,n=r.reduce((t,e)=>e.value<t.value?e:t,r[0]),o=r.reduce((t,e)=>e.value>t.value?e:t,r[0]),s=function(t,e){const i=e.current_price_entity||ri,a=t?.states[i]?.state,r=Number(a);return Number.isFinite(r)?r:void 0}(this.hass,t),l=i.moreInfoEntityId||t.current_price_entity||ri,c=this._renderChart(t,r,e);return W`
+`,ei="sensor.real_electricity_price_hourly_prices_yesterday",ii="sensor.real_electricity_price_hourly_prices_today",ai="sensor.real_electricity_price_hourly_prices_tomorrow",ri="sensor.real_electricity_price_current_price",ni="number.real_electricity_price_acceptable_price",oi="€/kWh",si=36e5,li=[6,8,12,16,24,48],ci={fill_color:["rgba(56, 199, 243, 0.18)"],marker_color:["#38c7f3"],grid_color:["rgba(255, 255, 255, 0.14)","var(--divider-color, rgba(127, 127, 127, 0.25))"],chart_background:["rgba(33, 52, 62, 0.88)","color-mix(in srgb, var(--card-background-color, #303446) 94%, var(--primary-color, #c39ce3))"]};function di(t,e,i){const a=Number(t);if(Number.isFinite(a))return Math.max(e,Math.min(i,a))}function hi(t){if("number"==typeof t&&Number.isFinite(t))return t;if("string"==typeof t){const e=Number(t);if(Number.isFinite(e))return e;const i=new Date(t).getTime();if(Number.isFinite(i))return i}}function mi(...t){for(const e of t){if(null==e||""===e)continue;const t=Number(e);if(Number.isFinite(t))return t}}function pi(t){const e=t?.attributes?.hourly_prices;return Array.isArray(e)?e.reduce((t,e)=>{const i=e,a=Array.isArray(i)?hi(i[0]):hi(i.start_time)??hi(i.x),r=Array.isArray(i)?mi(i[1]):mi(i.actual_price,i.price,i.y,i.nord_pool_price);return void 0===a||void 0===r||t.push({timestamp:a,value:r,sourceTimestamp:a}),t},[]).sort((t,e)=>t.timestamp-e.timestamp):[]}function fi(t){return"line"===(t.chart_type||t.graph_type)?"line":"bar"}function ui(t){return"click"===t.selector_mode?"click":"hover"}function yi(t,e){const i=t[e],a="string"==typeof i?i.trim():"",r=t=>t.replace(/\s+/g,"").toLowerCase();if(a&&!ci[e].some(t=>r(t)===r(a)))return a}function gi(t){return di(t.height,120,360)||190}function vi(t){return Math.round(di(t.horizontal_lines,2,9)||5)}function xi(t){return Math.round(di(t.price_decimals,0,6)??4)}function bi(t){return Math.round(di(t.axis_decimals,0,4)??2)}function $i(t){return t.unit||oi}function wi(t){return $i(t).split("/")[0].trim()||void 0}function _i(t,e,i){return new Intl.DateTimeFormat("en-US",{...i,timeZone:e}).formatToParts(new Date(t)).reduce((t,e)=>("literal"!==e.type&&(t[e.type]=e.value),t),{})}function ki(t,e){const i=_i(t,e,{year:"numeric",month:"2-digit",day:"2-digit",hour:"2-digit",minute:"2-digit",second:"2-digit",hourCycle:"h23"}),a=Number(i.year),r=Number(i.month),n=Number(i.day),o=Number(i.hour),s=Number(i.minute),l=Number(i.second);return[a,r,n,o,s,l].every(Number.isFinite)?Date.UTC(a,r-1,n,o,s,l)-t:0}function Mi(t){const e=function(t){return Ot(t)}(t);if(e)try{const t=_i(Date.now(),e,{year:"numeric",month:"2-digit",day:"2-digit"}),i=Number(t.year),a=Number(t.month),r=Number(t.day);if(![i,a,r].every(Number.isFinite))return;const n=Date.UTC(i,a-1,r,0,0,0,0),o=ki(n,e);return n-ki(n-o,e)}catch{return}}function Ai(t){const e={yesterday_entity:ei,today_entity:ii,tomorrow_entity:ai,current_price_entity:ri,cheap_price_entity:ni,chart_type:"bar",selector_mode:"hover",height:190,horizontal_lines:5,price_decimals:4,axis_decimals:2,unit:oi,show_current_marker:!0,show_extremes:!0,show_stats:!0,card_background:"var(--ha-card-background, var(--card-background-color, #1f1f1f))",...t};for(const t of Object.keys(ci)){const i=yi(e,t);i?e[t]=i:delete e[t]}return e}class Si extends ct{constructor(){super(...arguments),this._charts=new Je(this)}static async getConfigElement(){return await customElements.whenDefined("real-electricity-price-card-editor"),document.createElement("real-electricity-price-card-editor")}static getStubConfig(){return{type:"custom:real-electricity-price-card",yesterday_entity:ei,today_entity:ii,tomorrow_entity:ai,current_price_entity:ri,chart_type:"bar"}}setConfig(t){this._config=Ai(t||{})}getCardSize(){const t=gi(this._config||{});return Math.max(3,Math.ceil((t+150)/50))}render(){if(!this._config)return W``;const t=Ai(this._config),e=function(t){const e=new Date;e.setHours(0,0,0,0);const i=Mi(t)??e.getTime();return{start:i,end:i+1728e5}}(this.hass),i=function(t,e,i){const a=e.yesterday_entity||ei,r=e.today_entity||ii,n=e.tomorrow_entity||ai,o=t?.states[a],s=t?.states[r],l=t?.states[n],c=[...pi(o),...pi(s),...pi(l)].reduce((t,e)=>(e.timestamp>=i.start&&e.timestamp<i.end&&t.set(e.timestamp,e),t),new Map),d=[s?void 0:r,l?void 0:n].filter(t=>Boolean(t));return{points:[...c.values()].sort((t,e)=>t.timestamp-e.timestamp),moreInfoEntityId:s?r:l?n:void 0,missingEntityIds:d}}(this.hass,t,e);if(!i.points.length)return this._renderUnavailable(t,i);const a=i.points,r=a.reduce((t,e)=>e.value<t.value?e:t,a[0]),n=a.reduce((t,e)=>e.value>t.value?e:t,a[0]),o=function(t,e){const i=e.current_price_entity||ri,a=t?.states[i]?.state,r=Number(a);return Number.isFinite(r)?r:void 0}(this.hass,t),s=i.moreInfoEntityId||t.current_price_entity||ri,l=this._renderChart(t,a,e);return W`
       <ha-card class="price-card" style=${this._cardStyle(t)}>
         <div class="price-content">
-          ${a?W`
-            <header class="family-header">
-              <div class="family-brand"><ha-icon .icon=${"mdi:lightning-bolt"} aria-hidden="true"></ha-icon></div>
-              <div class="family-identity"><h2 class="family-title">${a}</h2></div>
-              <button type="button" class="family-icon-button price-details" aria-haspopup="dialog" aria-label=${`${a}: details`} title="Details" @click=${()=>this._openMoreInfo(l)}>${d="details",W`<ha-icon .icon=${mt[d]} aria-hidden="true"></ha-icon>`}</button>
-            </header>
-          `:V}
+          ${this._renderHeader(t,s)}
 
-          ${!1===t.show_stats?V:this._renderStats(t,r,n,o,s)}
+          ${!1===t.show_stats?V:this._renderStats(t,a,r,n,o)}
 
-          ${c}
+          ${l}
         </div>
       </ha-card>
-    `;var d}_cardStyle(t){return[`--rep-card-bg:${t.card_background}`,t.chart_background&&`--family-chart-background:${t.chart_background}`,t.grid_color&&`--family-chart-grid:${t.grid_color}`,t.marker_color&&`--family-chart-now:${t.marker_color}`].filter(Boolean).join(";")}_renderUnavailable(t){const e=t.length>=2,i=t.length?` Missing: ${t.join(", ")}`:"";return W`
+    `}_renderHeader(t,e){const i="string"==typeof t.name?t.name.trim():"";return i?W`
+      <header class="family-header">
+        <div class="family-brand"><ha-icon .icon=${"mdi:lightning-bolt"} aria-hidden="true"></ha-icon></div>
+        <div class="family-identity"><h2 class="family-title">${i}</h2></div>
+        ${e?W`<button type="button" class="family-icon-button price-details" aria-haspopup="dialog" aria-label=${`${i}: details`} title="Details" @click=${()=>this._openMoreInfo(e)}>${a="details",W`<ha-icon .icon=${mt[a]} aria-hidden="true"></ha-icon>`}</button>`:V}
+      </header>
+    `:V;var a}_cardStyle(t){return[`--rep-card-bg:${t.card_background}`,t.chart_background&&`--family-chart-background:${t.chart_background}`,t.grid_color&&`--family-chart-grid:${t.grid_color}`,t.marker_color&&`--family-chart-now:${t.marker_color}`].filter(Boolean).join(";")}_renderUnavailable(t,{missingEntityIds:e,moreInfoEntityId:i}){const a=e.length>=2,r=e.length?` Missing: ${e.join(", ")}`:"";return W`
       <ha-card class="price-card">
         <div class="price-content">
-          ${Nt(e?{tone:"error",title:"Price entities not found",message:i.trim()}:{tone:"neutral",title:Pt,message:`No hourly prices are available yet.${i}`})}
+          ${this._renderHeader(t,i)}
+          ${Nt(a?{tone:"error",title:"Price entities not found",message:r.trim()}:{tone:"neutral",title:Pt,message:`No hourly prices are available yet.${r}`})}
         </div>
       </ha-card>
     `}_renderStats(t,e,i,a,r){return W`
@@ -1580,15 +1694,23 @@ const _=globalThis,k=t=>t,M=_.trustedTypes,A=M?M.createPolicy("lit-html",{create
     }
 
     .price-content {
+      display: grid;
+      grid-template-columns: minmax(0, 1fr);
+      gap: var(--tile-gap);
       padding: var(--tile-padding-large);
       border-radius: inherit;
       box-sizing: border-box;
     }
 
-    .family-header,
-    .price-stats { margin-bottom: var(--tile-gap); }
+    /* An entity id is one long word. */
+    .family-notice-message { overflow-wrap: anywhere; }
 
-    .price-card { container-type:inline-size; }
+    .price-card { container: price-card / inline-size; }
+    /* No room for "-0.0500 €/kWh" on one line: the chart under the tiles names the unit once.
+       It stays in the tile for a screen reader. */
+    @container price-card (max-width:367px) {
+      .price-stats small { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+    }
     @media (prefers-reduced-motion:reduce) { *,*::before,*::after { animation:none!important;transition:none!important; } }
   `];class Ci extends ct{constructor(){super(...arguments),this._config=Si.getStubConfig()}setConfig(t){this._config=Ai(t||{})}render(){const t=Ai(this._config);return W`
       <div class="editor">
